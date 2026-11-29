@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Search</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; padding: 0 16px; }
+    input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 10px; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h2>Product Search</h2>
+  <input id="search" type="text" placeholder="Search products...">
+  <p id="status"></p>
+  <ul id="list"></ul>
+
+  <script>
+    const input = document.getElementById("search");
+    const statusText = document.getElementById("status");
+    const list = document.getElementById("list");
+    let timer;
+    let controller;
+
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      controller?.abort();          // purani request cancel
+      list.innerHTML = "";
+      statusText.textContent = "";
+
+      const query = input.value.trim();
+      if (!query) return;
+
+      timer = setTimeout(() => search(query), 300);  // debounce
+    });
+
+    async function search(query) {
+      controller = new AbortController();
+      statusText.textContent = "Loading...";
+
+      try {
+        const url = `https://dummyjson.com/products/search?q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error("Request failed");
+
+        const data = await res.json();
+        statusText.textContent = data.products.length ? "" : "No results";
+
+        data.products.forEach(product => {
+          const li = document.createElement("li");
+          li.textContent = product.title;
+          list.appendChild(li);
+        });
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          statusText.textContent = "Something went wrong";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
